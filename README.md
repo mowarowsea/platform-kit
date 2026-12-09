@@ -11,7 +11,11 @@
 | ファイル | 中身 |
 |---|---|
 | `src/hub.ts` | LocalLauncher のハブへの窓口 (通知の中継と名簿) |
+| `src/http.ts` | よそのサービスに JSON で聞く下回り。失敗は投げずに値で返す |
+| `src/pinax.ts` | 蔵書 pinax への問い合わせ (作品検索・所持判定) と、その API の型 |
 | `src/drift.ts` | 写しが本体とずれていないかの検査。各システムのテストから呼ぶ |
+
+写しを持つシステムは pinax・PowerDowner・DryEyes (表は `src/CLAUDE.md`)。
 
 ## なぜ npm でつながずに写すのか
 
