@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
-import { checkKitCopy, findKitSource } from '../src/drift.js';
+import { checkKitCopy, checkPeerCopy, findKitSource, findPeerRepo } from '../src/drift.js';
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'platform-kit-drift-'));
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
@@ -73,4 +73,61 @@ test('本体が見つからなければ比べない (クラウドのセッショ
   const r = checkKitCopy(copyDir, null);
   assert.equal(r.kitDir, null);
   assert.equal(r.problem, null);
+});
+
+// ---- API の約束の写し ----------------------------------------------------------
+
+const PINAX = { repo: 'pinax', file: 'src/contract/pinax.ts' };
+
+/** `<場面>/pinax` (提供する側。本物は src/contract/pinax.ts) と `<場面>/user/src/peers/pinax.ts` (写し) を作る */
+function peerScene(name: string, real: string | null, copy: string | null) {
+  const repoDir = path.join(tmp, name, 'pinax');
+  write(path.join(repoDir, 'package.json'), JSON.stringify({ name: 'pinax' }));
+  if (real !== null) write(path.join(repoDir, 'src', 'contract', 'pinax.ts'), real);
+  const copyFile = path.join(tmp, name, 'user', 'src', 'peers', 'pinax.ts');
+  if (copy !== null) write(copyFile, copy);
+  return { repoDir, copyFile };
+}
+
+test('約束の写しから親をさかのぼって、提供する側のリポジトリを見つける。package.json の無い同名フォルダは飛ばす', () => {
+  const { repoDir, copyFile } = peerScene('peer-find', 'a\n', 'a\n');
+  // 写しの近くにある同じ名前のただのフォルダ (src/pinax/ など) はリポジトリではない
+  fs.mkdirSync(path.join(tmp, 'peer-find', 'user', 'src', 'pinax'), { recursive: true });
+  assert.equal(findPeerRepo(copyFile, 'pinax'), repoDir);
+});
+
+test('約束の写しが本物と同じならずれ無し。改行コード (CRLF / LF) の違いは無視する', () => {
+  const { copyFile } = peerScene('peer-same', 'export type A = 1;\n', 'export type A = 1;\r\n');
+  const r = checkPeerCopy(copyFile, PINAX);
+  assert.equal(r.sourceFile, path.join(tmp, 'peer-same', 'pinax', 'src', 'contract', 'pinax.ts'));
+  assert.equal(r.problem, null);
+});
+
+test('約束の写しがずれていたら、写しと本物の場所と直し方を添える', () => {
+  const { copyFile } = peerScene('peer-drift', 'export type A = 2;\n', 'export type A = 1;\n');
+  const r = checkPeerCopy(copyFile, PINAX);
+  assert.match(r.problem ?? '', /^API の約束の写しが、提供する側の本物とずれています。/);
+  assert.match(r.problem ?? '', /写し: .*peers.pinax\.ts/);
+  assert.match(r.problem ?? '', /本物: .*contract.pinax\.ts/);
+  assert.match(r.problem ?? '', /本物 \(提供する側\) に入れて/);
+});
+
+test('提供する側はあるのに本物が無ければ、それを言う (本物を動かした時など)', () => {
+  const { copyFile } = peerScene('peer-moved', null, 'a\n');
+  const r = checkPeerCopy(copyFile, PINAX);
+  assert.match(r.problem ?? '', /^提供する側に API の約束の本物が見つかりません/);
+});
+
+test('写しが無ければ、それを言う', () => {
+  const { copyFile } = peerScene('peer-nocopy', 'a\n', null);
+  assert.match(checkPeerCopy(copyFile, PINAX).problem ?? '', /^API の約束の写しがありません。/);
+});
+
+test('提供する側のリポジトリが見つからなければ比べない (クラウドのセッションなど)', () => {
+  const copyFile = path.join(tmp, 'peer-alone', 'user', 'src', 'peers', 'pinax.ts');
+  write(copyFile, 'a\n');
+  assert.deepEqual(checkPeerCopy(copyFile, { repo: 'no-such-repo-here', file: 'src/contract/x.ts' }), {
+    sourceFile: null,
+    problem: null,
+  });
 });
