@@ -4,6 +4,18 @@ import type { AddressInfo } from 'node:net';
 import { test } from 'node:test';
 import { requestJson } from '../src/http.js';
 
+/**
+ * いま誰も待ち受けていないポート (一度借りてすぐ返す)。止まっているサービスの代わり。
+ * ポート 1 は fetch が最初から使わせない (bad port) ので、「つながらない」の確かめには使えない
+ */
+async function closedPort(): Promise<number> {
+  const server = http.createServer();
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address() as AddressInfo;
+  await new Promise<void>((resolve) => server.close(() => resolve()));
+  return port;
+}
+
 /** 呼ばれた URL と中身を覚えておく偽の fetch */
 function fakeFetch(respond: () => Response | Promise<Response>) {
   const calls: { url: string; init: RequestInit | undefined }[] = [];
@@ -54,11 +66,33 @@ test('HTTP のエラーは、向こうが返した { error } を添える', asyn
   });
 });
 
-test('401 / 403 はトークンを疑う言い方にする', async () => {
+test('401 / 403 はトークンを疑う言い方にする。付けずに聞いた時は、付けていないと言う', async () => {
   const { f } = fakeFetch(() => json({ error: 'トークンが違います' }, 401));
-  const r = await requestJson('PowerDowner', { baseUrl: 'http://svc', fetch: f }, '/api/jobs');
-  assert.equal(r.ok, false);
-  assert.match(!r.ok ? r.error : '', /PowerDowner に断られました \(HTTP 401\)。トークン.*: トークンが違います$/);
+  const sent = await requestJson('PowerDowner', { baseUrl: 'http://svc', token: 'tok', fetch: f }, '/api/jobs');
+  assert.deepEqual(sent, {
+    ok: false,
+    status: 401,
+    error: 'PowerDowner に断られました (HTTP 401)。トークンが向こうの設定と同じか確かめてください: トークンが違います',
+  });
+
+  const unsent = await requestJson('PowerDowner', { baseUrl: 'http://svc', token: '', fetch: f }, '/api/jobs');
+  assert.equal(
+    !unsent.ok ? unsent.error : '',
+    'PowerDowner に断られました (HTTP 401)。トークンを付けずに聞いています。こちらの設定にトークンを入れてください: トークンが違います',
+  );
+});
+
+test('404 は、別のサーバーが答えているか相手が古い版だと言う (決まった口が無いのはそのどちらか)', async () => {
+  // Fastify が知らない口に返す形
+  const { f } = fakeFetch(() => json({ message: 'Route GET:/api/users not found', error: 'Not Found', statusCode: 404 }, 404));
+  const r = await requestJson('PowerDowner', { baseUrl: 'http://127.0.0.1:3939/', fetch: f }, '/api/users');
+  assert.deepEqual(r, {
+    ok: false,
+    status: 404,
+    error:
+      'PowerDowner に /api/users がありません (HTTP 404)。http://127.0.0.1:3939 で別のサーバーが答えているか、' +
+      'PowerDowner が古い版です: Not Found: Route GET:/api/users not found',
+  });
 });
 
 test('JSON でない応答は失敗にする (別のサーバーが同じポートに居る時など)', async () => {
@@ -67,15 +101,6 @@ test('JSON でない応答は失敗にする (別のサーバーが同じポー�
   assert.equal(r.ok, false);
   assert.match(!r.ok ? r.error : '', /相手 の応答が JSON ではありません \(http:\/\/svc\/api\/x\)/);
 });
-
-/** いま誰も待ち受けていないポート (一度借りてすぐ返す) */
-async function closedPort(): Promise<number> {
-  const server = http.createServer();
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const { port } = server.address() as AddressInfo;
-  await new Promise<void>((resolve) => server.close(() => resolve()));
-  return port;
-}
 
 test('つながらない時は、原因のコード (ECONNREFUSED など) を添える', async () => {
   const base = `http://127.0.0.1:${await closedPort()}`;
