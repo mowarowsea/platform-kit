@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    // 写した先のどのシステムでも通るよう、いちばん古い DryEyes (ES2022) に合わせる
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "types": ["node"],
+    "strict": true,
+    // 写した先では tsx が 1 ファイルずつ型をはがして動かす。型だけの import は import type で書かせる
+    "verbatimModuleSyntax": true,
+    // enum や namespace のように、型をはがすだけでは消えない書き方を使わせない
+    "erasableSyntaxOnly": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": ["src/**/*.ts", "test/**/*.ts"]
+}

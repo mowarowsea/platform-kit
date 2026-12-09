@@ -1,0 +1,20 @@
+{
+  "name": "platform-kit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "自作サービスの共通部品。各システムへは npm でつながず、写しで配る",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --no-warnings=ExperimentalWarning --import tsx --test \"test/**/*.test.ts\"",
+    "check": "npm run typecheck && npm test"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "tsx": "^4.23.13",
+    "typescript": "^5.9"
+  }
+}
