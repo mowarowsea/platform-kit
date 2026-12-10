@@ -16,6 +16,12 @@
 
 写しを持つシステムは pinax・PowerDowner・DryEyes (表は `src/CLAUDE.md`)。
 
+## 共通の配色
+
+`theme/theme.css` は全アプリの色の決まり。各アプリはテーマ色を `--seed` に 1 行書くだけで、地・面・線・字と
+状態の色が決まる。写しは各アプリの画面を配る所 (6 システム) にあり、ずれは `src/drift.ts` の
+`checkThemeCopy` で見張る。表と直し方は [`theme/CLAUDE.md`](theme/CLAUDE.md)。
+
 ## よそのサービスの API の約束は、ここに置かない
 
 pinax や PowerDowner の API の型と、そこに聞く窓口は、提供する側が `src/contract/` に持つ。
