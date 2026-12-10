@@ -136,3 +136,9 @@ test('帯 (ヘッダ) の値がそろっていて、ロゴの絵とアプリ名�
   assert.match(type.get('--hd-bg') ?? '', /var\(--bg\)/, '帯の地は地の色から作る');
   assert.match(type.get('--hd-blur') ?? '', /blur\(/);
 });
+
+test('本文の幅は 1 段だけで、px で決まっている', () => {
+  const type = block(':where(html)');
+  assert.equal(type.get('--w-main'), '960px');
+  assert.deepEqual([...type.keys()].filter((n) => n.startsWith('--w-')), ['--w-main'], '幅の段が増えている');
+});
