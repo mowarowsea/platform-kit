@@ -126,3 +126,13 @@ test('字の大きさは 4 段、角の丸みは 3 段だけで、小さい順�
   assert.match(type.get('--font') ?? '', /^'DM Sans'/);
   assert.match(type.get('--font-mono') ?? '', /^'JetBrains Mono'/);
 });
+
+test('帯 (ヘッダ) の値がそろっていて、ロゴの絵とアプリ名が帯に収まる', () => {
+  const type = block(':where(html)');
+  const px = (n: string) => Number((type.get(n) ?? '').replace('px', ''));
+  for (const n of ['--hd-h', '--hd-mark', '--hd-name']) assert.ok(px(n) > 0, `${n} が無い`);
+  assert.ok(px('--hd-mark') < px('--hd-h'), 'ロゴの絵が帯より大きい');
+  assert.ok(px('--hd-name') < px('--hd-h'), 'アプリ名が帯より大きい');
+  assert.match(type.get('--hd-bg') ?? '', /var\(--bg\)/, '帯の地は地の色から作る');
+  assert.match(type.get('--hd-blur') ?? '', /blur\(/);
+});

@@ -52,3 +52,11 @@ SD-Ruiz と LocalLauncher は今は暗い表示だけで、`index.html` の `<ht
   に寄せている。`text-[11px]` のような決め打ちは書かない
 - ロゴ・アプリ名の字 (pinax のパラティノ、DryEyes の Nunito、SD-Ruiz の DM Serif) はアプリの顔として残す
 - Tailwind v4 は `--font-mono` が theme.css と同じ名前なので、`@theme` には `var()` ではなく同じ並びを書く
+- 画面上の帯 (ヘッダ) は `--hd-*` で作る: 上に張り付き、地は `var(--hd-bg)` + `backdrop-filter: var(--hd-blur)`、
+  下に `--ln` の線、1 段目の高さ `var(--hd-h)`、ロゴの絵 `var(--hd-mark)` 角 + アプリ名 `var(--hd-name)`。
+  右側のボタンや印はアプリごとのままでよい。1 段目は折り返さない (狭い画面では右側の字を畳む)
+- 検索・メニューなどアプリならではの物は帯の下の 2 段目に置き、1 段目のボタンで開け閉めする。閉じた状態は
+  localStorage に覚える (pinax `pinax.toolsClosed`・Chotgor 管理画面 `chotgor.navClosed`・DryEyes `dryeyes.searchClosed`)。
+  閉じていても絞り込みが効いている時は、開け閉めのボタンをテーマ色にして知らせる
+- Chotgor のチャットは会話を画面いっぱいに見せるため帯を持たず、横の一覧の頭だけ帯の寸法に合わせる。
+  SD-Ruiz の画面下のメニューはそのまま
