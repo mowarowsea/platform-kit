@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { checkThemeCopy, THEME_FILE } from '../src/drift.js';
+import { checkThemeCopy, THEME_FILE, THEME_FONTS } from '../src/drift.js';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const CSS = fs.readFileSync(path.join(ROOT, THEME_FILE), 'utf8');
@@ -58,8 +58,11 @@ function write(file: string, text: string): void {
   fs.writeFileSync(file, text);
 }
 
-/** `<場面>/platform-kit` (本体) と `<場面>/app/public/theme.css` (写し) を作る */
-function scene(name: string, real: string | null, copy: string | null) {
+/**
+ * `<場面>/platform-kit` (本体) と `<場面>/app/public/theme.css` (写し) を作る。
+ * 字 (fonts/) は既定で両方に同じ物を置く。copyFonts で写し側の字を差し替えられる (null なら置かない)
+ */
+function scene(name: string, real: string | null, copy: string | null, copyFonts: string | null = 'font') {
   const kitRoot = path.join(tmp, name, 'platform-kit');
   write(path.join(kitRoot, 'package.json'), JSON.stringify({ name: 'platform-kit' }));
   fs.mkdirSync(path.join(kitRoot, 'src'), { recursive: true });
@@ -67,6 +70,10 @@ function scene(name: string, real: string | null, copy: string | null) {
   const copyFile = path.join(tmp, name, 'app', 'public', 'theme.css');
   if (copy !== null) write(copyFile, copy);
   else fs.mkdirSync(path.dirname(copyFile), { recursive: true });
+  for (const f of THEME_FONTS) {
+    write(path.join(kitRoot, 'theme', 'fonts', f), 'font');
+    if (copyFonts !== null) write(path.join(path.dirname(copyFile), 'fonts', f), copyFonts);
+  }
   return { kitSrc: path.join(kitRoot, 'src'), copyFile };
 }
 
@@ -92,4 +99,30 @@ test('写しが無い・本体が無いも、それぞれ知らせる', () => {
 test('platform-kit が見つからない所では比べない', () => {
   const r = checkThemeCopy(path.join(tmp, 'alone', 'public', 'theme.css'), null);
   assert.deepEqual(r, { themeFile: null, problem: null });
+});
+
+test('字 (fonts/) の写しが無い・中身が違う時も知らせる', () => {
+  assert.match(checkThemeCopy(scene('nofont', ':root {}\n', ':root {}\n', null).copyFile).problem ?? '', /字 \(fonts\/\)/);
+  assert.match(checkThemeCopy(scene('oldfont', ':root {}\n', ':root {}\n', 'old').copyFile).problem ?? '', /dm-sans/);
+});
+
+// ---- 字・字の大きさ・角の丸み ----
+
+test('本体の字のファイルが揃っていて、theme.css が全部読み込んでいる', () => {
+  for (const f of THEME_FONTS) {
+    assert.ok(fs.existsSync(path.join(ROOT, 'theme', 'fonts', f)), `theme/fonts/${f} が無い`);
+    assert.ok(CSS.includes(`url(fonts/${f})`), `${f} を読み込んでいない`);
+  }
+});
+
+test('字の大きさは 4 段、角の丸みは 3 段だけで、小さい順に並ぶ', () => {
+  const type = block(':where(html)');
+  const px = (n: string) => Number((type.get(n) ?? '').replace('px', ''));
+  const sizes = ['--fs-xs', '--fs-s', '--fs', '--fs-l'].map(px);
+  const radii = ['--r-sm', '--r-md', '--r-lg'].map(px);
+  for (const v of [...sizes, ...radii]) assert.ok(v > 0);
+  assert.deepEqual([...sizes].sort((a, b) => a - b), sizes);
+  assert.deepEqual([...radii].sort((a, b) => a - b), radii);
+  assert.match(type.get('--font') ?? '', /^'DM Sans'/);
+  assert.match(type.get('--font-mono') ?? '', /^'JetBrains Mono'/);
 });

@@ -16,11 +16,12 @@
 
 写しを持つシステムは pinax・PowerDowner・DryEyes (表は `src/CLAUDE.md`)。
 
-## 共通の配色
+## 共通の配色と字
 
-`theme/theme.css` は全アプリの色の決まり。各アプリはテーマ色を `--seed` に 1 行書くだけで、地・面・線・字と
-状態の色が決まる。写しは各アプリの画面を配る所 (6 システム) にあり、ずれは `src/drift.ts` の
-`checkThemeCopy` で見張る。表と直し方は [`theme/CLAUDE.md`](theme/CLAUDE.md)。
+`theme/theme.css` は全アプリの色と字の決まり。各アプリはテーマ色を `--seed` に 1 行書くだけで、地・面・線・字と
+状態の色が決まる。字 (英数字は DM Sans、等幅は JetBrains Mono、日本語は OS の字)・字の大きさの 4 段・角の丸みの 3 段も
+ここで決め、字のファイルは `theme/fonts/`。写しは各アプリの画面を配る所 (6 システム) に `fonts/` ごとあり、
+ずれは `src/drift.ts` の `checkThemeCopy` で見張る。表と直し方は [`theme/CLAUDE.md`](theme/CLAUDE.md)。
 
 ## よそのサービスの API の約束は、ここに置かない
 

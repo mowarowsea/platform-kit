@@ -1,14 +1,18 @@
-# 共通の配色 (theme.css)
+# 共通の配色と字 (theme.css)
 
-`theme.css` は、自作サービス全部の色の決まり。各アプリは自分のテーマ色を `--seed` に 1 行書くだけで、
-地・面・線・字・テーマ色の使い方・状態の色が決まる。決まりの中身と理由は `theme.css` の頭のコメント。
+`theme.css` は、自作サービス全部の色と字の決まり。各アプリは自分のテーマ色を `--seed` に 1 行書くだけで、
+地・面・線・字・テーマ色の使い方・状態の色が決まる。字 (`--font`・`--font-mono`)・字の大きさの 4 段 (`--fs-*`)・
+角の丸みの 3 段 (`--r-*`) もここで決める。決まりの中身と理由は `theme.css` のコメント。
+
+英数字の字のファイル (DM Sans・JetBrains Mono) は `fonts/` にあり、`theme.css` が `url(fonts/...)` で読む。
+写しにも **`theme.css` の隣に `fonts/` ごと** 置く (ライセンスの文書は本体にだけ)。
 
 `src/` の外に置いているのは、写しを置く場所がアプリごとに違う (画面を配る所に置く) ため。
 `src/kit` の写しの検査 (checkKitCopy) とは別に、`src/drift.ts` の `checkThemeCopy` で見張る。
 
 ## 写しを持つシステム
 
-| システム | 写しの場所 | 読み込む所 | --seed | ずれの検査 | 動いている画面が替わる時 |
+| システム | 写しの場所 (隣に `fonts/`) | 読み込む所 | --seed | ずれの検査 | 動いている画面が替わる時 |
 |---|---|---|---|---|---|
 | pinax | `pinax\public\theme.css` | `public/index.html` の `<link>` | `#AD3D2B` | `src/kit.test.ts` | 保存した瞬間 (次に開いた時) |
 | PowerDowner | `PowerDowner\public\theme.css` | `public/index.html` の `<link>` | `#c9820e` | `src/kit.test.ts` | 保存した瞬間 (次に開いた時) |
@@ -26,7 +30,7 @@ SD-Ruiz と LocalLauncher は今は暗い表示だけで、`index.html` の `<ht
 ## ここを直したら
 
 1. 本体 (`theme/theme.css`) を直して、platform-kit で `npm run check`
-2. 上の表の写しを全部、本体の中身で上書きする
+2. 上の表の写しを全部、本体の中身で上書きする (`fonts/` の字を変えたら、写しの `fonts/` も)
 3. 表の「ずれの検査」を全部回す (pinax・PowerDowner は `npm test`、DryEyes は `backend` で `npm test`、
    SD-Ruiz は `npm test`、Chotgor と LocalLauncher は `pytest` の該当ファイル)
 4. 組み立て直しが要るもの (表の右の列) は組み立て直し、明るい表示と暗い表示の両方で画面を見る
@@ -40,3 +44,11 @@ SD-Ruiz と LocalLauncher は今は暗い表示だけで、`index.html` の `<ht
 - 状態の色で塗った面の上の字は `var(--sf)` にする。状態の色は明るい表示では暗め、暗い表示では
   明るめなので、面の色と逆になって読める
 - 共通の色に無い意味の色 (pinax の要確認の橙、Chotgor のメモリの種類など) は、アプリが持ったままでよい
+- 字の大きさは `var(--fs-xs)` (札・件数) / `var(--fs-s)` (補足) / `var(--fs)` (本文) / `var(--fs-l)` (見出し) の
+  4 段だけを使う。ページの題やロゴのような大きい字だけはアプリが決めてよい
+- 角の丸みは `var(--r-sm)` (札・印) / `var(--r-md)` (ボタン・入力欄) / `var(--r-lg)` (カード・面) と、丸い札の 999px だけ
+- Tailwind のアプリは `tailwind.config.js` (v4 は `@theme`) で `text-2xs`=`--fs-xs`、`text-xs`=`--fs-s`、
+  `text-sm`=`--fs`、`text-base`=`--fs-l`、`rounded-sm`=`--r-sm`、`rounded-md`・`lg`=`--r-md`、`rounded-xl`・`2xl`=`--r-lg`
+  に寄せている。`text-[11px]` のような決め打ちは書かない
+- ロゴ・アプリ名の字 (pinax のパラティノ、DryEyes の Nunito、SD-Ruiz の DM Serif) はアプリの顔として残す
+- Tailwind v4 は `--font-mono` が theme.css と同じ名前なので、`@theme` には `var()` ではなく同じ並びを書く
